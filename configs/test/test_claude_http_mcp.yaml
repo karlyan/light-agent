@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-claude-http-mcp
+  description: Test configuration for Claude with HTTP-based MCP servers
+
+spec:
+  # Define tools using HTTP-based MCP servers
+  Tools:
+    - name: platform-cp
+      description: MCP server for Control Plane operations via HTTP
+      mcp_server:
+        type: streamable_http
+        url: https://smart.us-west.platform-ai-my.tcie.pro/cp/mcp
+        timeout: 30.0
+        # Optional headers for authentication
+        # headers:
+        #   Authorization: "Bearer YOUR_TOKEN"
+
+  # Define agents
+  agents:
+    claude-http-test:
+      provider: claude
+      model: claude-3-5-sonnet-20241022
+      temperature: 1.0
+      prompts:
+        system: |
+          You are a helpful assistant that can use tools to help users.
+          Test the HTTP-based MCP server connection.
+      tools:
+        - platform-cp
+      options:
+        claude:
+          permission_mode: bypassPermissions
+          allowed_tools:
+            - "*"
+          max_turns: 10
+
+  # Define workflow
+  workflows:
+    steps:
+      - id: test-http-mcp
+        agent: claude-http-test
+        prompt:
+          content: |
+            Please list the available tools and describe what you can do with them.

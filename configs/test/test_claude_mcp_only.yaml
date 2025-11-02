@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "claude-mcp-only-test"
+  annotations:
+    description: "Test configuration to verify Claude agent only uses specified MCP tools"
+
+spec:
+  # Define two MCP tools
+  Tools:
+  - name: filesystem_mcp
+    description: filesystem operations for LLM
+    mcp_server:
+      type: stdio
+      command: npx
+      args:
+      - "-y"
+      - "@modelcontextprotocol/server-filesystem"
+      - "/tmp"
+      timeout: 30.0
+
+  - name: everything_mcp
+    description: everything MCP server
+    mcp_server:
+      type: stdio
+      command: npx
+      args:
+      - "-y"
+      - "@modelcontextprotocol/server-everything"
+      timeout: 30.0
+
+  agents:
+    # This agent should ONLY have access to filesystem_mcp
+    # It should NOT have access to everything_mcp
+    test_agent_filesystem_only:
+      provider: claude
+      model: claude-3-5-sonnet-20241022  # Use latest Sonnet model
+      temperature: 1.0
+      prompts:
+        system:
+          content: |
+            You are a test agent. When asked, list all available tools you have access to.
+      
+      # Only specify one tool - this agent should only get filesystem_mcp
+      tools:
+      - name: filesystem_mcp
+      
+      options:
+        claude:
+          max_turns: 5
+          # bypassPermissions: automatically execute tool calls
+          permission_mode: bypassPermissions
+          # Disable Claude's built-in tools (we only want MCP tools)
+          disallowed_tools:
+          - bash
+          - computer
+          # Add cost configuration to test cost tracking
+          cost:
+            input: 3.0   # $3.00 per 1M input tokens (Claude 3.5 Sonnet pricing)
+            output: 15.0  # $15.00 per 1M output tokens
+
+  workflows:
+    steps:
+    - id: test_mcp_filtering
+      agent: test_agent_filesystem_only
+      prompt:
+        content: |
+          Use the list_directory tool to list all files in /tmp directory.
+          Then tell me how many files you found.
+      outputs:
+      - type: text
+        append: false
+        destination: outputs/test_claude_mcp_only.txt
+        enable_footnote: true  # Enable statistics footnote

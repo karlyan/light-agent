@@ -1,0 +1,101 @@
+[project]
+name = "light-agent"
+version = "0.1.0"
+description = "A flexible and powerful AI agent orchestration system supporting multiple AI providers"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    {name = "Karl Yan", email = "karl@example.com"}
+]
+keywords = [
+    "ai",
+    "agent",
+    "openai",
+    "claude",
+    "anthropic",
+    "llm",
+    "mcp",
+    "orchestration",
+    "workflow",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "openai-agents>=0.4.2",
+    "pyyaml>=6.0",
+    "openai>=2.6.1",
+    "python-dotenv>=1.2.1",
+    "claude-agent-sdk>=0.1.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-asyncio>=1.2.0",
+    "ruff>=0.14.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/karlyan/light-agent"
+Repository = "https://github.com/karlyan/light-agent"
+Issues = "https://github.com/karlyan/light-agent/issues"
+Documentation = "https://github.com/karlyan/light-agent#readme"
+
+[project.scripts]
+light-agent = "main:run"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools]
+py-modules = ["main"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+# Deprecated in favor of [project.optional-dependencies]
+
+[tool.ruff]
+# Maximum line length
+line-length = 88
+
+# Enabled rule sets
+lint.select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+]
+
+# Ignored rules
+lint.ignore = [
+    "E501",  # Line length handled by formatter
+]
+
+# Excluded paths
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "*.egg-info",
+]
+
+# Target Python version
+target-version = "py310"

@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: file-based-prompt-example
+  annotations:
+    description: Example showing how to use external prompt files
+spec:
+  Tools:
+  - name: shell_mcp
+    description: shell access for LLM
+    mcp_server:
+      type: local
+      command: npx
+      args:
+      - mcp-remote
+      - http://localhost:8080/mcp
+      - --allow-http
+  agents:
+    k8s_expert_files_only:
+      provider: openai
+      model: gpt-4
+      temperature: 1.0
+      prompts:
+        system:
+          files:
+          - prompts/base_assistant.txt
+          - prompts/kubernetes_expert.txt
+      tools:
+      - name: shell_mcp
+    k8s_expert_mixed:
+      provider: openai
+      model: gpt-4
+      temperature: 1.0
+      prompts:
+        system:
+          content: 'You are a Kubernetes SRE expert working on production systems.
+
+            Always consider reliability, security, and performance.
+
+            '
+          files:
+          - prompts/kubernetes_expert.txt
+      tools:
+      - name: shell_mcp
+    simple_agent:
+      provider: openai
+      model: gpt-4
+      temperature: 1.0
+      prompts:
+        system:
+          content: You are a helpful assistant.
+      tools:
+      - name: shell_mcp
+  workflows:
+    steps:
+    - id: test_files
+      agent: k8s_expert_files_only
+      prompt:
+        content: 'Explain your capabilities and expertise areas.
+
+          '

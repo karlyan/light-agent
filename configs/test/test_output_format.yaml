@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-output-format
+  annotations:
+    description: Test configuration for new output formatting features
+spec:
+  Tools: []
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 1.0
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      prompts:
+        system:
+          content: You are a helpful test assistant. Keep responses concise.
+      tools: []
+  workflows:
+    steps:
+    - id: test_clean_output
+      agent: test_agent
+      prompt:
+        content: Say 'Hello from clean output' in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_clean.txt
+        append: false
+    - id: test_separator
+      agent: test_agent
+      prompt:
+        content: Say 'Hello with separator' in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_separator.txt
+        append: true
+        separator: '========== Step: ${id} | Agent: ${agent} ===== #1 =====
+
+          '
+    - id: test_user_prompt
+      agent: test_agent
+      prompt:
+        content: Say 'Hello with user prompt' in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_user_prompt.txt
+        append: false
+        add_user_prompt: true
+    - id: test_footnote
+      agent: test_agent
+      prompt:
+        content: Say 'Hello with footnote' in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_footnote.txt
+        append: false
+        enable_footnote: true
+    - id: test_all_features
+      agent: test_agent
+      prompt:
+        content: List installed Capabilities in all dataplanes
+      outputs:
+      - type: text
+        destination: outputs/test_all_features.txt
+        append: true
+        separator: '========== Step: ${id} | Agent: ${agent} ===== #15 =====
+
+          '
+        add_user_prompt: true
+        enable_footnote: true
+    - id: test_all_features_2
+      agent: test_agent
+      prompt:
+        content: Say 'This is the second entry' in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_all_features.txt
+        append: true
+        separator: '========== Step: ${id} | Agent: ${agent} ===== #16 =====
+
+          '
+        add_user_prompt: true
+        enable_footnote: true

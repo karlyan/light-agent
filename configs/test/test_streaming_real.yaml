@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-streaming
+  annotations:
+    description: Test configuration for streaming output
+spec:
+  Tools: []
+  agents:
+    streaming_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 1.0
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      prompts:
+        system:
+          content: You are a helpful assistant. Provide detailed, thoughtful responses.
+      tools: []
+      options:
+        openai:
+          max_turns: 10
+          streaming_enabled: true
+  workflows:
+    steps:
+    - id: test_streaming
+      agent: streaming_agent
+      prompt:
+        content: Tell me a short story about a robot learning to code. Keep it under 100 words.

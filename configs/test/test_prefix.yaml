@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-tool-prefix
+  annotations:
+    description: Test configuration for verifying tool name prefixing
+spec:
+  Tools:
+  - name: test_mcp_server
+    description: Test MCP server
+    mcp_server:
+      type: local
+      command: npx
+      args:
+      - -y
+      - '@modelcontextprotocol/server-everything'
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4
+      temperature: 1
+      system_prompt: 'You are a test agent.
+
+        '
+      tools:
+      - name: test_mcp_server
+  workflows:
+    steps:
+    - id: test_step
+      agent: test_agent
+      prompt:
+        content: Test prompt

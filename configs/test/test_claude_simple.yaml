@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "claude-simple-test"
+  annotations:
+    description: "Simple test for Claude token counting"
+
+spec:
+  agents:
+    simple_claude:
+      provider: claude
+      model: claude-3-haiku-20240307  # Use cheaper Haiku model for testing
+      temperature: 1.0
+      prompts:
+        system:
+          content: |
+            You are a helpful assistant. Be concise in your responses.
+      
+      options:
+        claude:
+          max_turns: 2  # Limit turns to make test faster
+          permission_mode: bypassPermissions
+          cost:
+            input: 0.25   # Haiku pricing
+            output: 1.25
+
+  workflows:
+    steps:
+    - id: simple_test
+      agent: simple_claude
+      prompt:
+        content: |
+          What is 2+2? Just answer with the number and nothing else.
+      outputs:
+      - type: text
+        append: false
+        destination: outputs/test_claude_simple.txt
+        enable_footnote: true

@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-mcp-timeout
+  annotations:
+    description: Test configuration for MCP tool timeout settings
+spec:
+  Tools:
+  - name: shell_mcp
+    description: shell access for LLM with extended timeout
+    mcp_server:
+      type: local
+      command: npx
+      args:
+      - mcp-remote
+      - http://localhost:8080/mcp
+      - --allow-http
+      timeout: 60.0
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 1.0
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      prompts:
+        system: 'You are a test agent for validating MCP timeout configuration.
+
+          When using shell commands, you have a 60-second timeout window.
+
+          '
+      tools:
+      - shell_mcp
+  workflows:
+    steps:
+    - id: test_timeout
+      agent: test_agent
+      prompt:
+        content: 'Please test the shell command functionality by running a simple command
+
+          like ''echo "Testing MCP timeout configuration"''.
+
+          '
+      outputs:
+      - type: text
+        destination: outputs/test_timeout.txt

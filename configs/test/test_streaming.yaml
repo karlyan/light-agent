@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: streaming-test
+  annotations:
+    description: Test streaming and timing metrics
+spec:
+  Tools:
+  - name: shell_mcp
+    description: Execute shell commands via MCP server
+    mcp_server:
+      name: shell_mcp
+      type: stdio
+      command: npx
+      args:
+      - -y
+      - '@modelcontextprotocol/server-everything'
+      timeout: 60.0
+  agents:
+    streaming_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system: You are a helpful assistant. Answer questions concisely.
+      tools:
+      - shell_mcp
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      options:
+        openai:
+          max_turns: 10
+          streaming_enabled: true
+    non_streaming_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system: You are a helpful assistant. Answer questions concisely.
+      tools:
+      - shell_mcp
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      options:
+        openai:
+          max_turns: 10
+          streaming_enabled: false
+  workflows:
+    steps:
+    - id: test_streaming
+      agent: streaming_agent
+      prompt:
+        content: What is the current date? Use a shell command to find out.
+      outputs:
+      - type: text
+        destination: outputs/test_streaming.txt
+    - id: test_no_streaming
+      agent: non_streaming_agent
+      prompt:
+        content: What is the current directory? Use a shell command to find out.
+      outputs:
+      - type: text
+        destination: outputs/test_no_streaming.txt

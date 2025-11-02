@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "test-prompt-with-files"
+  annotations:
+    description: "Test workflow with new prompt format supporting files"
+
+spec:
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 1.0
+      prompts:
+        system:
+          content: "You are a helpful assistant that analyzes and compares files."
+      tools: []
+
+  workflows:
+    steps:
+    # Example 1: New format with content and files
+    - id: compare_files
+      agent: test_agent
+      prompt:
+        content: |
+          evaluate and compare a.txt and b.txt
+        files: 
+        - a.txt
+        - b.txt
+      outputs:
+      - type: text
+        destination: outputs/comparison_result.txt
+        enable_footnote: true
+
+    # Example 2: Files can be from previous step outputs
+    - id: summarize_comparison
+      agent: test_agent
+      prompt:
+        content: |
+          Based on the comparison result, provide a brief summary.
+        files:
+        - outputs/comparison_result.txt
+      outputs:
+      - type: text
+        destination: outputs/summary.txt
+        enable_footnote: true
+
+    # Example 3: Simple prompt without files
+    - id: simple_task
+      agent: test_agent
+      prompt:
+        content: |
+          This is a simple prompt without any files.
+      outputs:
+      - type: text
+        destination: outputs/simple_output.txt

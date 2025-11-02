@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-streamable-http-mcp
+  annotations:
+    description: Test streamable_http MCP server type
+spec:
+  Tools:
+  - name: shell_http
+    description: shell access for LLM via streamable HTTP
+    mcp_server:
+      type: streamable_http
+      url: http://localhost:8080/mcp
+      timeout: 120
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system:
+          content: 'You are a helpful AI assistant with shell access.
+
+            When asked to perform tasks, use the available shell tools.
+
+            Be concise and clear in your responses.
+
+            '
+      tools:
+      - name: shell_http
+      options:
+        openai:
+          max_turns: 10
+          streaming_enabled: true
+  workflows:
+    steps:
+    - id: test_shell_command
+      agent: test_agent
+      prompt:
+        content: "Please run the command 'echo \"Hello from streamable_http MCP!\"' \nand show me the output.\n"
+      outputs:
+      - type: text
+        destination: outputs/test_streamable_http.txt
+        enable_footnote: true

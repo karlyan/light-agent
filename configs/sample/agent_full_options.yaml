@@ -1,0 +1,279 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "comprehensive-agent-example"
+  annotations:
+    description: "Comprehensive example showing all available agent configuration options"
+
+definitions:
+  step_output_settings: &step_output_settings
+    type: text
+    append: true
+    separator: "\n========== Step: ${id} | Agent: ${agent} ==========\n"
+    destination: outputs/result_all.txt
+  step_settings: &step_settings # workflow common settings
+    enable: true
+    agent: minimal_agent
+
+spec:
+  Tools:
+  - name: shell_mcp
+    description: shell access for LLM
+    mcp_server:
+      type: local  # or 'stdio' - both are supported
+      command: npx
+      args:
+      - "mcp-remote"
+      - "http://localhost:8080/mcp"
+      - "--allow-http"
+      env:
+        # Optional environment variables for the MCP server
+        DEBUG: "true"
+        LOG_LEVEL: "info"
+      # Optional timeout for MCP tool calls in seconds (default: 5.0)
+      # Increase this value for long-running operations like large file processing
+      timeout: 30.0
+
+  - name: streamable_http_tool
+    description: Example MCP tool using Streamable HTTP transport
+    mcp_server:
+      type: streamable_http  # Streamable HTTP transport type
+      url: "https://example.com/mcp"  # URL of the MCP server
+      # Optional HTTP headers
+      headers:
+        Authorization: "Bearer YOUR_API_TOKEN"
+        X-Custom-Header: "custom-value"
+      # Optional timeout for HTTP requests in seconds (default: 60.0 for streamable_http)
+      # Increase this if your server has high latency or slow processing
+      timeout: 120.0
+      # Optional timeout for SSE read operations in seconds (default: 300.0)
+      sse_read_timeout: 600.0
+      # Optional: whether to terminate the connection on close (default: true)
+      terminate_on_close: true
+
+  agents:
+    # ========================================
+    # OpenAI Agent Example - All Options
+    # ========================================
+    openai_full_agent:
+      provider: openai
+      model: gpt-4
+      temperature: 1.0
+      api_key: ${{ secrets.OPENAI_API_KEY }}  # Or set OPENAI_API_KEY env var
+      prompts:
+        system: # instructions in openai agent
+          content: |  
+            You are an expert AI assistant with comprehensive capabilities.
+            Analyze problems deeply and provide detailed, actionable solutions.
+          files: []  # List of file paths to include in the prompt context (if supported)
+      
+      # Tools this agent can use (references Tools defined above)
+      tools:
+      - name: shell_mcp
+      
+      options:
+        openai:
+          # ========================================
+          # OpenAI-specific Options (from AgentBase)
+          # ========================================
+          
+          # Description of the agent when used as a handoff target
+          # This helps other agents understand when to hand off to this agent
+          handoff_description: |
+            This agent specializes in system administration and shell operations.
+            Use this agent when you need to execute shell commands or manage systems.
+          
+          # Maximum number of conversation turns before stopping
+          # Default is 10 if not specified
+          max_turns: 20
+          
+          # Conversation ID for session continuity
+          # Use this to continue a previous conversation
+          conversation_id: null
+          
+          # Previous response ID to continue from
+          # Use this with conversation_id to resume from a specific point
+          previous_response_id: null
+
+    # ========================================
+    # Claude Agent Example - All Options
+    # ========================================
+    # ⚠️ IMPORTANT: Claude Agent SDK only supports 'stdio' type MCP servers
+    # If you configure 'streamable_http' or 'sse' type servers, they will be skipped
+    # Use OpenAI agents for HTTP-based MCP servers, or use a local proxy like 'npx mcp-remote'
+    claude_full_agent:
+      provider: claude
+      model: claude-sonnet-4-5 # https://docs.claude.com/en/docs/about-claude/models/overview
+      temperature: 1.0
+      api_key: ${{ secrets.ANTHROPIC_API_KEY }}  # Or set ANTHROPIC_API_KEY env var
+      prompts:
+        system:
+          content: |
+            You are a Claude AI assistant with extensive knowledge and capabilities.
+            Provide thoughtful, well-reasoned responses with clear explanations.
+          files: []
+      
+      # Tools this agent can use (must reference 'stdio' type MCP servers for Claude)
+      tools:
+      - name: shell_mcp
+      
+      options:
+        claude: 
+          # ========================================
+          # Claude-specific Options (from ClaudeAgentOptions)
+          # ========================================
+          
+          # List of Claude CLI built-in tool names that are explicitly allowed
+          # This controls Claude CLI's native tools (bash, computer, etc.), NOT MCP tools
+          # To control which MCP tools an agent uses, configure the 'tools' field above
+          # If set, only these built-in tools can be used (whitelist)
+          allowed_tools:
+          - bash
+          
+          # List of Claude CLI built-in tool names that are explicitly disallowed
+          # These tools will not be available (blacklist)
+          # Use this to disable Claude's native tools like bash, computer, etc.
+          disallowed_tools: []
+          
+          # Permission mode for tool usage
+          # Options: 'acceptEdits', 'bypassPermissions', 'default', 'plan'
+          # - bypassPermissions: Automatically execute all tool calls without confirmation (most permissive)
+          # - acceptEdits: Automatically accept edit operations
+          # - default: Ask for confirmation before executing tools
+          # - plan: Plan mode
+          permission_mode: bypassPermissions
+          
+          # Whether to continue the previous conversation when running
+          continue_conversation: false
+          
+          # Session ID to resume from (for continuing previous conversations)
+          resume: null
+          
+          # Maximum number of conversation turns before stopping
+          max_turns: 50
+          
+          # Tool name to use for permission prompts
+          permission_prompt_tool_name: null
+          
+          # Working directory for the Claude agent
+          cwd: /tmp
+          
+          # Path to Claude CLI executable (if not in PATH)
+          cli_path: null
+          
+          # Path to settings file
+          settings: null
+          
+          # Additional directories to add to the context
+          add_dirs:
+          - /path/to/additional/dir1
+          - /path/to/additional/dir2
+          
+          # Environment variables for the Claude agent
+          env:
+            CUSTOM_VAR: "value"
+            ANOTHER_VAR: "another_value"
+          
+          # Arbitrary CLI flags to pass to Claude CLI
+          extra_args:
+            --flag1: "value1"
+            --flag2: null  # Boolean flag
+          
+          # Maximum bytes when buffering CLI stdout
+          max_buffer_size: 1048576  # 1MB
+          
+          # Enable partial message streaming support
+          include_partial_messages: false
+          
+          # Fork to a new session ID when resuming (instead of continuing)
+          fork_session: false
+          
+          # User identifier for the agent
+          user: "default_user"
+          
+          # Setting sources to load: 'user', 'project', 'local'
+          setting_sources:
+          - user
+          - project
+          - local
+          
+          # ========================================
+          # Nested Agent Definitions (Custom Agents)
+          # ========================================
+          # You can define nested agents that this agent can handoff to
+          agents:
+            specialized_subagent:
+              provider: openai
+              model: gpt-4-turbo
+              temperature: 0.7
+              prompts:
+                system:
+                  content: |
+                    You are a specialized sub-agent focused on data analysis.
+              tools:
+              - name: shell_mcp
+              options:
+                openai:
+                  handoff_description: |
+                    Specialized agent for data analysis and visualization tasks.
+
+    # ========================================
+    # Minimal Agent Example
+    # ========================================
+    minimal_agent:
+      provider: openai
+      model: gpt-3.5-turbo
+      temperature: 1.0
+      prompts:
+        system:
+          content: "You are a helpful assistant."
+      tools:
+      - name: shell_mcp
+
+  workflows:
+    enable_footnote: true
+    steps:
+    # Step 1: Enabled by default (enabled: true)
+    # New format: prompt with content and files
+    - id: step1
+      enabled: true  # Optional: explicitly enable this step (default is true)
+      agent: openai_full_agent
+      prompt:
+        content: |
+          Demonstrate your capabilities with comprehensive configuration.
+          Evaluate and compare the files provided below.
+        files:
+        - outputs/result_all.txt
+        # Files can be from previous step outputs or any accessible file path
+        # Files are read at step execution time, not during config loading
+      outputs:
+      - type: text
+        append: false
+        separator: "\n========== Step: ${id} | Agent: ${agent} ==========\n"
+        enable_footnote: true
+        add_user_prompt: false
+        add_system_prompt: false
+        destination: outputs/result_all.txt
+    
+    # Step 2: This step is disabled and will be skipped
+    - id: step2
+      enabled: false  # This step will be skipped during execution
+      agent: claude_full_agent
+      prompt:
+        content: |
+          This step is disabled and won't be executed.
+      outputs:
+      - type: text
+        append: true
+        separator: "\n========== Step: ${id} | Agent: ${agent} ==========\n"
+        add_system_prompt: false
+        destination: outputs/result_all.txt
+
+    # Step 3: Enabled by default (enabled field omitted)
+    - id: step3
+      <<: *step_settings
+      prompt:
+        content: |
+          Perform a simple task with minimal configuration.
+      outputs:
+      - <<: *step_output_settings

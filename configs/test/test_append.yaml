@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: test-append-separator
+  annotations:
+    description: Test append and separator functionality
+spec:
+  Tools:
+  - name: shell_mcp_http
+    description: shell access for LLM via HTTP
+    mcp_server:
+      type: stdio
+      command: npx
+      args:
+      - mcp-remote
+      - http://localhost:8080/mcp
+      - --allow-http
+  agents:
+    test_agent_1:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system:
+          content: You are a helpful assistant. Keep responses brief.
+      tools:
+      - name: shell_mcp_http
+    test_agent_2:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system:
+          content: You are another helpful assistant. Keep responses brief.
+      tools:
+      - name: shell_mcp_http
+  workflows:
+    steps:
+    - id: step1
+      agent: test_agent_1
+      prompt:
+        content: What is 2+2? Answer in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_combined.txt
+        append: false
+        separator: '
+
+          ========== Step: ${id} | Agent: ${agent} ==========
+
+          '
+    - id: step2
+      agent: test_agent_2
+      prompt:
+        content: What is 3+3? Answer in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_combined.txt
+        append: true
+        separator: '
+
+          ========== Step: ${id} | Agent: ${agent} ==========
+
+          '
+    - id: step3
+      agent: test_agent_1
+      prompt:
+        content: What is the capital of France? Answer in one sentence.
+      outputs:
+      - type: text
+        destination: outputs/test_combined.txt
+        append: true
+        separator: '
+
+          ========== Step: ${id} | Agent: ${agent} ==========
+
+          '

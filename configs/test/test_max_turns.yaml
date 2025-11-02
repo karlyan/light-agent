@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "test-max-turns"
+  annotations:
+    description: "Test max_turns configuration for OpenAI agent"
+
+spec:
+  Tools:
+  - name: shell_mcp_http
+    description: shell access for LLM via HTTP
+    mcp_server:
+      type: stdio
+      command: npx
+      args:
+        - "mcp-remote"
+        - "http://localhost:8080/mcp"
+        - "--allow-http"
+
+  agents:
+    test_agent_with_max_turns:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system:
+          content: "You are a helpful assistant."
+      tools:
+      - name: shell_mcp_http
+      options:
+        openai:
+          max_turns: 20  # Set max_turns to 20 instead of default 10
+
+  workflows:
+    steps:
+    - id: test_step
+      agent: test_agent_with_max_turns
+      prompt:
+        content: "What is 2+2? Answer briefly."
+      outputs:
+      - type: text
+        destination: outputs/test_max_turns.txt

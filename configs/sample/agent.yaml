@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: k8s-cluster-health-check
+  annotations:
+    description: Performs comprehensive Kubernetes cluster health checks and diagnostics
+
+definitions:
+  tools_mcp_config: &tools_mcp_config
+    timeout: 180
+  step_output_settings: &step_output_settings
+    type: text
+    append: false
+    separator: "\n========== Step: ${id} | Agent: ${agent} ==========\n"
+    enable_footnote: true
+    add_user_prompt: true
+    add_system_prompt: true
+
+spec:
+  Tools:
+  - name: shell_mcp_local
+    description: shell access for LLM
+    mcp_server:
+      type: local
+      <<: *tools_mcp_config
+      command: npx
+      args:
+      - mcp-remote
+      - http://localhost:8080/mcp
+      - --allow-http
+  - name: shell_mcp_http
+    description: shell access for LLM
+    mcp_server:
+      type: streamable_http  # Streamable HTTP transport type
+      url: "http://localhost:8080/mcp"  # URL of the MCP server
+      <<: *tools_mcp_config
+
+  agents:
+    k8s_agent:
+      provider: openai
+      model: gpt-5
+      temperature: 1
+      prompts:
+        system:
+          content: |
+            You are a Kubernetes SRE expert. 
+            Analyze logs for: root causes, error patterns, service impact, and specific remediation steps.
+      tools:
+      - name: shell_mcp_http
+    os_agent_openai:
+      provider: openai
+      model: gpt-5
+      temperature: 1
+      prompts:
+        system:
+          content: |
+            You are a Linux system admin expert.
+      tools:
+      - name: shell_mcp_http
+    os_agent_claude:
+      provider: claude
+      model: claude-sonnet-4-5
+      temperature: 1
+      prompts:
+        system:
+          content: |
+            You are a Linux system admin expert.
+      tools:
+      - name: shell_mcp_http
+  workflows:
+    steps:
+    - id: os_agent_openai
+      agent: os_agent_openai
+      enabled: true
+      prompt:
+        content: |
+          Check my current directory and list files.
+          use shell_mcp tools to run commands.
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/os_agent_openai_output.txt
+    - id: os_agent_claude
+      agent: os_agent_claude
+      enabled: true
+      prompt:
+        content:
+          Check my current directory and list files.
+          use shell_mcp tools to run commands.
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/os_agent_claude_output.txt

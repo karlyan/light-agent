@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "typo-detection-test"
+  annotations:
+    description: "Test configuration for typo detection"
+
+spec:
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4
+      temperatur: 1  # Typo: should be 'temperature'
+      prompts:
+        system:
+          content: "You are a helpful assistant"
+
+  workflows:
+    setp_settings:  # Typo: should be 'step_settings' (but this is unknown field in workflows)
+      enable: true  # Typo: should be 'enable_footnote'
+    steps:
+      - id: test_step
+        agent: test_agent
+        prompt:  # Fixed typo
+          content: "Test prompt"
+        max_turn: 10  # Typo: should be 'max_turns'

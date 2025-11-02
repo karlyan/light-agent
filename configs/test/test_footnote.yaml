@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: footnote-test
+  annotations:
+    description: Test footnote feature with execution metrics
+spec:
+  Tools:
+  - name: shell_mcp
+    description: Execute shell commands via MCP server
+    mcp_server:
+      name: shell_mcp
+      type: stdio
+      command: npx
+      args:
+      - -y
+      - '@modelcontextprotocol/server-everything'
+      timeout: 60.0
+  agents:
+    test_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system: You are a helpful assistant. Answer questions concisely.
+      tools:
+      - shell_mcp
+      api_key: ${{ secrets.OPENAI_API_KEY }}
+      options:
+        openai:
+          max_turns: 10
+  workflows:
+    enable_footnote: true
+    steps:
+    - id: test_with_footnote
+      agent: test_agent
+      prompt:
+        content: Calculate 3 + 3 and tell me the result.
+      outputs:
+      - type: text
+        destination: outputs/test_with_footnote.txt
+        enable_footnote: true
+    - id: test_without_footnote
+      agent: test_agent
+      prompt:
+        content: What is 5 * 5?
+      outputs:
+      - type: text
+        destination: outputs/test_without_footnote.txt
+        enable_footnote: false
+    - id: test_with_tool
+      agent: test_agent
+      prompt:
+        content: What is the current date? Use a command to find out.
+      outputs:
+      - type: text
+        destination: outputs/test_with_tool.txt
+        enable_footnote: true
