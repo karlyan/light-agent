@@ -327,7 +327,11 @@ class ClaudeProvider(BaseProvider):
         return agent_config_dict
 
     async def run_agent(
-        self, agent: Any, prompt: str, agent_config: Any | None = None
+        self,
+        agent: Any,
+        prompt: str,
+        agent_config: Any | None = None,
+        session_state: dict[str, Any] | None = None,
     ) -> AgentExecutionStats:
         """
         Run a Claude agent with a prompt.
@@ -336,6 +340,7 @@ class ClaudeProvider(BaseProvider):
             agent: Agent configuration dict (from create_agent)
             prompt: User prompt/message
             agent_config: Optional agent configuration for Claude-specific options
+            session_state: Optional session state (not used by Claude, kept for API compatibility)
 
         Returns:
             AgentExecutionStats containing response and execution metrics
@@ -345,11 +350,57 @@ class ClaudeProvider(BaseProvider):
         """
         import time
 
+        # Extract session state for conversation continuity
+        # When session_state is provided (even if empty), it indicates we're in session mode
+        use_session = session_state is not None
+        if use_session:
+            logger.info("🔗 Claude session mode enabled (continue_conversation=True)")
+
         if not isinstance(agent, dict) or "options" not in agent:
             raise ValueError("Invalid agent configuration for Claude provider")
 
         options = agent["options"]
         model = agent.get("model", "claude-3-7-sonnet")
+
+        # If we're in session mode, enable continue_conversation
+        if use_session and not getattr(options, "continue_conversation", False):
+            # Create a new options object with continue_conversation enabled
+            # We can't use dataclasses.asdict because some fields (debug_stderr) can't be pickled
+            # Instead, manually copy the relevant fields
+            options = ClaudeAgentOptions(
+                tools=getattr(options, "tools", None),
+                allowed_tools=getattr(options, "allowed_tools", []),
+                system_prompt=getattr(options, "system_prompt", None),
+                mcp_servers=getattr(options, "mcp_servers", {}),
+                permission_mode=getattr(options, "permission_mode", None),
+                continue_conversation=True,  # Enable session mode
+                resume=getattr(options, "resume", None),
+                max_turns=getattr(options, "max_turns", None),
+                max_budget_usd=getattr(options, "max_budget_usd", None),
+                disallowed_tools=getattr(options, "disallowed_tools", []),
+                model=getattr(options, "model", None),
+                fallback_model=getattr(options, "fallback_model", None),
+                betas=getattr(options, "betas", []),
+                permission_prompt_tool_name=getattr(options, "permission_prompt_tool_name", None),
+                cwd=getattr(options, "cwd", None),
+                cli_path=getattr(options, "cli_path", None),
+                settings=getattr(options, "settings", None),
+                add_dirs=getattr(options, "add_dirs", []),
+                env=getattr(options, "env", {}),
+                extra_args=getattr(options, "extra_args", {}),
+                max_buffer_size=getattr(options, "max_buffer_size", None),
+                # Skip debug_stderr as it can't be pickled and has a default
+                include_partial_messages=getattr(options, "include_partial_messages", False),
+                fork_session=getattr(options, "fork_session", False),
+                agents=getattr(options, "agents", None),
+                setting_sources=getattr(options, "setting_sources", None),
+                sandbox=getattr(options, "sandbox", None),
+                plugins=getattr(options, "plugins", []),
+                max_thinking_tokens=getattr(options, "max_thinking_tokens", None),
+                output_format=getattr(options, "output_format", None),
+                enable_file_checkpointing=getattr(options, "enable_file_checkpointing", False),
+            )
+            logger.info("🔗 Claude continue_conversation enabled for session")
 
         # Tracking variables for timing
         tool_start_times: dict[str, float] = {}  # Track each tool's start time by ID

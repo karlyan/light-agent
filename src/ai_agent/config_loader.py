@@ -200,7 +200,9 @@ class OutputConfig:
         None  # Optional separator when appending (supports ${id}, ${agent})
     )
     add_user_prompt: bool = False  # Whether to include the user prompt in the output
-    add_system_prompt: bool = False  # Whether to include the system prompt in the output
+    add_system_prompt: bool = (
+        False  # Whether to include the system prompt in the output
+    )
     enable_footnote: bool = (
         False  # Whether to append footnote with timing and token stats
     )
@@ -223,6 +225,7 @@ class WorkflowStep:
     prompt: WorkflowPromptConfig  # Prompt with content and optional files
     enabled: bool = True  # Whether this step is enabled (default: True)
     outputs: list[OutputConfig] | None = None  # Optional outputs for this step
+    session: str | None = None  # Optional session ID for context sharing across steps
 
 
 @dataclass
@@ -497,7 +500,9 @@ class ConfigLoader:
                             append=output_dict.get("append", False),
                             separator=output_dict.get("separator"),
                             add_user_prompt=output_dict.get("add_user_prompt", False),
-                            add_system_prompt=output_dict.get("add_system_prompt", False),
+                            add_system_prompt=output_dict.get(
+                                "add_system_prompt", False
+                            ),
                             enable_footnote=output_dict.get("enable_footnote", False),
                         )
                     )
@@ -518,6 +523,7 @@ class ConfigLoader:
                         "enabled", True
                     ),  # Default to True if not specified
                     outputs=outputs,
+                    session=step_dict.get("session"),  # Optional session ID
                 )
             )
 

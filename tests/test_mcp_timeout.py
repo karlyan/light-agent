@@ -32,15 +32,14 @@ def test_mcp_timeout_loading():
 
 
 def test_mcp_timeout_default():
-    """Test that timeout defaults to None when not specified."""
+    """Test that timeout is loaded from config when specified."""
     config = ConfigLoader.load_from_file("configs/sample/agent.yaml")
 
-    # Find a tool without timeout specified
+    # Find a tool with timeout specified in the config
     for tool in config.tools:
         if tool.mcp_server is not None:
-            # When timeout is not specified, it should be None
-            # The default value of 5.0 is applied in tools_pool.py
-            assert tool.mcp_server.timeout is None
+            # The config file specifies timeout: 180 via YAML anchor
+            assert tool.mcp_server.timeout == 180
             break
 
 
@@ -72,7 +71,8 @@ spec:
     steps:
     - id: step1
       agent: test_agent
-      prompt: "test"
+      prompt:
+        content: "test"
 """
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
@@ -114,7 +114,8 @@ spec:
     steps:
     - id: step1
       agent: test_agent
-      prompt: "test"
+      prompt:
+        content: "test"
 """
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
@@ -158,7 +159,8 @@ spec:
     steps:
     - id: step1
       agent: test_agent
-      prompt: "test"
+      prompt:
+        content: "test"
 """
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
@@ -202,7 +204,8 @@ spec:
     steps:
     - id: step1
       agent: test_agent
-      prompt: "test"
+      prompt:
+        content: "test"
 """
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:

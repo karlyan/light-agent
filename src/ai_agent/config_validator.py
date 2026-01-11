@@ -186,6 +186,43 @@ class ConfigValidator:
         for idx, step in enumerate(steps, start=1):
             ConfigValidator._validate_workflow_step(step, idx)
 
+        # Validate session consistency: same session must use same agent
+        ConfigValidator._validate_session_consistency(steps)
+
+    @staticmethod
+    def _validate_session_consistency(steps: list[dict[str, Any]]) -> None:
+        """Validate that each session uses only one agent.
+
+        Args:
+            steps: List of workflow steps
+
+        Raises:
+            ConfigValidationError: If a session is used with different agents
+        """
+        sessions_to_agents: dict[str, str] = {}
+
+        for step in steps:
+            if "session" not in step or step["session"] is None:
+                continue
+
+            session_id = step["session"]
+            agent_name = step["agent"]
+            step_id = step["id"]
+
+            # Check if this session was used before
+            if session_id in sessions_to_agents:
+                if sessions_to_agents[session_id] != agent_name:
+                    raise ConfigValidationError(
+                        f"Session '{session_id}' is used by multiple agents: "
+                        f"'{sessions_to_agents[session_id]}' and '{agent_name}'. "
+                        f"Each session must use the same agent throughout the workflow.\n"
+                        f"Step '{step_id}' attempted to use session '{session_id}' "
+                        f"with agent '{agent_name}', but this session was already "
+                        f"used with agent '{sessions_to_agents[session_id]}'."
+                    )
+            else:
+                sessions_to_agents[session_id] = agent_name
+
     @staticmethod
     def _validate_workflow_step(step: Any, step_number: int) -> None:
         """Validate a single workflow step.
@@ -305,6 +342,20 @@ class ConfigValidator:
                     f"'max_turns' must be a positive integer, got: {max_turns!r}"
                 )
 
+        # Validate optional session field if present
+        if "session" in step:
+            session = step["session"]
+            if session is not None and not isinstance(session, str):
+                raise ConfigValidationError(
+                    f"Workflow step #{step_number} (id='{step['id']}'): "
+                    f"'session' must be a string or null, got: {type(session).__name__} = {session!r}"
+                )
+            if isinstance(session, str) and not session.strip():
+                raise ConfigValidationError(
+                    f"Workflow step #{step_number} (id='{step['id']}'): "
+                    f"'session' must be a non-empty string if specified"
+                )
+
         # Check for unknown fields in workflow step
         valid_step_fields = {
             "id",
@@ -313,6 +364,7 @@ class ConfigValidator:
             "enabled",
             "max_turns",
             "outputs",
+            "session",  # New field for session management
         }
         ConfigValidator._check_unknown_fields(
             step,

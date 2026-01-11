@@ -278,7 +278,11 @@ class OpenAIProvider(BaseProvider):
         return agent
 
     async def run_agent(
-        self, agent: Agent, prompt: str, agent_config: Any | None = None
+        self,
+        agent: Agent,
+        prompt: str,
+        agent_config: Any | None = None,
+        session_state: dict[str, Any] | None = None,
     ) -> AgentExecutionStats:
         """
         Run an OpenAI agent with a prompt.
@@ -287,6 +291,8 @@ class OpenAIProvider(BaseProvider):
             agent: Agent instance to run
             prompt: User prompt/message
             agent_config: Optional agent configuration for OpenAI-specific options
+            session_state: Optional session state containing previous_response_id
+                          and conversation_id for conversation continuity
 
         Returns:
             AgentExecutionStats containing response and execution metrics
@@ -301,12 +307,24 @@ class OpenAIProvider(BaseProvider):
             previous_response_id = None
             streaming_enabled = False
 
+            # First check session_state for conversation continuity
+            if session_state:
+                previous_response_id = session_state.get("previous_response_id")
+                conversation_id = session_state.get("conversation_id")
+                logger.info(
+                    "🔗 Using session state: previous_response_id=%s",
+                    previous_response_id[:20] + "..." if previous_response_id else None,
+                )
+
+            # Then override with agent_config if specified (explicit config takes priority)
             if agent_config and agent_config.options and agent_config.options.openai:
                 openai_opts = agent_config.options.openai
                 if openai_opts.max_turns is not None:
                     max_turns = openai_opts.max_turns
-                conversation_id = openai_opts.conversation_id
-                previous_response_id = openai_opts.previous_response_id
+                if openai_opts.conversation_id:
+                    conversation_id = openai_opts.conversation_id
+                if openai_opts.previous_response_id:
+                    previous_response_id = openai_opts.previous_response_id
                 streaming_enabled = getattr(openai_opts, "streaming_enabled", False)
 
             logger.info(
@@ -456,6 +474,15 @@ class OpenAIProvider(BaseProvider):
                     hooks.output_tokens,
                 )
 
+            # Extract last_response_id for session continuity
+            last_response_id = None
+            if hasattr(result, "last_response_id"):
+                last_response_id = result.last_response_id
+                logger.info(
+                    "🔗 Extracted last_response_id for session: %s",
+                    last_response_id[:20] + "..." if last_response_id else None,
+                )
+
             # Return execution stats
             return AgentExecutionStats(
                 response=response_text,
@@ -473,6 +500,8 @@ class OpenAIProvider(BaseProvider):
                 output_tokens=hooks.output_tokens,
                 # Note: OpenAI API doesn't provide detailed breakdown like system/prompt/tool_defs
                 # We only have total input/output from the API response
+                # Session state for conversation continuity
+                last_response_id=last_response_id,
             )
 
         except Exception as e:
