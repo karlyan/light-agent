@@ -18,7 +18,7 @@ def test_claude_http_mcp_config_parsing():
     # Create a minimal test config
     config_dict = {
         "apiVersion": "v1",
-        "kind": "AgentSystemConfig",
+        "kind": "light-agent",
         "metadata": {"name": "test-http-mcp"},
         "spec": {
             "Tools": [
@@ -106,7 +106,7 @@ def test_claude_provider_http_mcp_conversion():
     # Create a minimal test config
     config_dict = {
         "apiVersion": "v1",
-        "kind": "AgentSystemConfig",
+        "kind": "light-agent",
         "metadata": {"name": "test-http-mcp"},
         "spec": {
             "Tools": [

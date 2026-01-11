@@ -31,11 +31,11 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "openai-agents>=0.4.2",
+    "openai-agents>=0.6.5",
     "pyyaml>=6.0",
     "openai>=2.6.1",
     "python-dotenv>=1.2.1",
-    "claude-agent-sdk>=0.1.6",
+    "claude-agent-sdk>=0.1.19",
 ]
 
 [project.optional-dependencies]
@@ -43,6 +43,8 @@ dev = [
     "pytest>=8.4.2",
     "pytest-asyncio>=1.2.0",
     "ruff>=0.14.3",
+    "mypy>=1.8.0",
+    "types-PyYAML>=6.0.0",
 ]
 
 [project.urls]
@@ -69,6 +71,17 @@ where = ["src"]
 
 [dependency-groups]
 # Deprecated in favor of [project.optional-dependencies]
+
+[tool.mypy]
+python_version = "3.10"
+exclude = [
+    "^src/",
+    "site/",
+    ".venv/",
+    "build/",
+]
+follow_imports = "normal"
+no_site_packages = false
 
 [tool.ruff]
 # Maximum line length

@@ -35,6 +35,9 @@ class AgentExecutionStats:
     tool_def_tokens: int = 0  # Tool definitions tokens
     assistant_tokens: int = 0  # Assistant response tokens
     tool_input_tokens: int = 0  # Tool inputs tokens (LLM requesting tools)
+    # Session state for conversation continuity (OpenAI)
+    last_response_id: str | None = None  # Response ID from this run
+    conversation_id: str | None = None  # Conversation ID for this run
 
 
 class BaseProvider(ABC):
@@ -85,7 +88,11 @@ class BaseProvider(ABC):
 
     @abstractmethod
     async def run_agent(
-        self, agent: Any, prompt: str, agent_config: Any | None = None
+        self,
+        agent: Any,
+        prompt: str,
+        agent_config: Any | None = None,
+        session_state: dict[str, Any] | None = None,
     ) -> AgentExecutionStats:
         """
         Run an agent with a given prompt and return the response with statistics.
@@ -94,6 +101,8 @@ class BaseProvider(ABC):
             agent: Agent instance to run (type varies by provider)
             prompt: User prompt/message
             agent_config: Optional agent configuration for provider-specific options
+            session_state: Optional session state for conversation continuity
+                          (e.g., previous_response_id for OpenAI)
 
         Returns:
             AgentExecutionStats containing response and execution metrics

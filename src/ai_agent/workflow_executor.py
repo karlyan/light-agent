@@ -16,6 +16,7 @@ from agents import Agent
 from ai_agent.agent_factory import AgentFactory
 from ai_agent.config_loader import WorkflowConfig, WorkflowStep
 from ai_agent.providers import AgentExecutionStats, get_provider
+from ai_agent.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class WorkflowExecutor:
             agent_factory: Factory to get agent instances
         """
         self.agent_factory = agent_factory
+        self.session_manager = SessionManager()
 
     async def execute_workflow(self, workflow_config: WorkflowConfig) -> dict[str, Any]:
         """
@@ -134,6 +136,9 @@ class WorkflowExecutor:
                             "Failed to append workflow summary to %s: %s", dest, e
                         )
 
+        # Clean up all sessions
+        self.session_manager.cleanup()
+
         logger.info("Workflow execution completed successfully")
 
         return {"status": "completed", "steps": results, "context": context}
@@ -178,11 +183,48 @@ class WorkflowExecutor:
         prompt = self._prepare_prompt(step.prompt, context)
 
         logger.info("Executing step '%s' with agent '%s'", step.id, step.agent)
+        if step.session:
+            logger.info("Using session: '%s'", step.session)
         logger.debug("Prompt: %s", prompt)
 
         # Run the agent with the prompt
         try:
-            execution_stats = await self._run_agent(agent, step.agent, prompt)
+            # Check if we should use a session
+            if step.session:
+                # Use session for context sharing
+                # Get or create the session and ensure we use the same agent instance
+                session = self.session_manager.get_or_create_session(
+                    session_id=step.session, agent_name=step.agent, agent_instance=agent
+                )
+                # Get the agent from the session to ensure context continuity
+                session_agent = session.agent
+
+                # Build session state for provider (for OpenAI conversation continuity)
+                session_state = {
+                    "previous_response_id": session.previous_response_id,
+                    "conversation_id": session.conversation_id,
+                }
+
+                # Run the agent through the provider (same as non-session execution)
+                # This ensures we use the correct provider interface
+                execution_stats = await self._run_agent(
+                    session_agent, step.agent, prompt, session_state=session_state
+                )
+
+                # Update session state with new response ID for next step
+                session.update_state(
+                    previous_response_id=execution_stats.last_response_id,
+                    conversation_id=execution_stats.conversation_id,
+                )
+
+                logger.info(
+                    "Session '%s' executed successfully for step '%s'",
+                    step.session,
+                    step.id,
+                )
+            else:
+                # Direct agent execution without session
+                execution_stats = await self._run_agent(agent, step.agent, prompt)
 
             # Calculate step execution time
             step_time = time.time() - step_start_time
@@ -296,7 +338,11 @@ class WorkflowExecutor:
         return file_path
 
     async def _run_agent(
-        self, agent: Agent, agent_name: str, prompt: str
+        self,
+        agent: Agent,
+        agent_name: str,
+        prompt: str,
+        session_state: dict[str, Any] | None = None,
     ) -> AgentExecutionStats:
         """
         Run an agent with a prompt and get the response with stats.
@@ -305,6 +351,7 @@ class WorkflowExecutor:
             agent: Agent instance to run
             agent_name: Name of the agent (to get configuration)
             prompt: Prompt/message for the agent
+            session_state: Optional session state for conversation continuity
 
         Returns:
             AgentExecutionStats containing response and execution metrics
@@ -318,8 +365,10 @@ class WorkflowExecutor:
         provider = get_provider(agent_config.provider)
 
         try:
-            # Run the agent using the provider
-            return await provider.run_agent(agent, prompt, agent_config)
+            # Run the agent using the provider with session state
+            return await provider.run_agent(
+                agent, prompt, agent_config, session_state=session_state
+            )
 
         except Exception as e:
             # Enhanced error handling for MCP timeout errors
@@ -422,9 +471,9 @@ class WorkflowExecutor:
                         content_parts.append("")
 
                     # Add model output header if either prompt was added
-                    if (
-                        output.add_system_prompt and system_prompt
-                    ) or (output.add_user_prompt and user_prompt):
+                    if (output.add_system_prompt and system_prompt) or (
+                        output.add_user_prompt and user_prompt
+                    ):
                         content_parts.append("Model output:")
 
                     # Add the model response

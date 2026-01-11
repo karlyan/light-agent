@@ -166,3 +166,5 @@ cython_debug/
 /outputs
 .github/prompts
 .github/copilot-instructions.md
+/CLAUDE.md
+.claude

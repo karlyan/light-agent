@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: light-agent
+metadata:
+  name: "session-demo"
+  annotations:
+    description: "Session management demo with both OpenAI and Claude"
+
+definitions:
+  step_output_settings: &step_output_settings
+    type: text
+    append: false
+    separator: "\n========== Step: ${id} | Agent: ${agent} ==========\n"
+    enable_footnote: true
+    add_user_prompt: true
+    add_system_prompt: true
+
+spec:
+  # Define agents - one OpenAI, one Claude
+  agents:
+    openai_agent:
+      provider: openai
+      model: gpt-4o-mini
+      temperature: 0.7
+      prompts:
+        system:
+          content: |
+            You are a helpful assistant.
+            Remember the context from previous messages in this session.
+
+    claude_agent:
+      provider: claude
+      model: claude-sonnet-4-20250514
+      temperature: 0.7
+      prompts:
+        system:
+          content: |
+            You are a helpful assistant.
+            Remember the context from previous messages in this session.
+
+  # Workflow with sessions demonstrating context sharing for both providers
+  workflows:
+    steps:
+    # ==================== OpenAI Session Tests ====================
+    # Session A: Math problem with OpenAI
+    - id: openai_math_step1
+      agent: openai_agent
+      session: openai-math-session
+      prompt:
+        content: |
+          Let's solve a math problem together.
+          First, remember these numbers: 42 and 58.
+          What is the sum of these two numbers?
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/openai_math_step1.txt
+
+    # ==================== Claude Session Tests ====================
+    # Session B: Story with Claude
+    - id: claude_story_step1
+      agent: claude_agent
+      session: claude-story-session
+      prompt:
+        content: |
+          Let's create a short story.
+          The main character is a cat named "Whiskers" who lives in Tokyo.
+          Describe Whiskers in one sentence.
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/claude_story_step1.txt
+
+    # ==================== Continue OpenAI Session ====================
+    - id: openai_math_step2
+      agent: openai_agent
+      session: openai-math-session
+      prompt:
+        content: |
+          Now, using the two numbers I gave you earlier in this session,
+          what is their product (multiplication)?
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/openai_math_step2.txt
+
+    # ==================== Continue Claude Session ====================
+    - id: claude_story_step2
+      agent: claude_agent
+      session: claude-story-session
+      prompt:
+        content: |
+          Continue the story about the cat you described earlier.
+          What adventure does this cat have today?
+          Keep it to 2-3 sentences.
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/claude_story_step2.txt
+
+    # ==================== Final Summary Steps ====================
+    # OpenAI final - should remember all math context
+    - id: openai_math_final
+      agent: openai_agent
+      session: openai-math-session
+      prompt:
+        content: |
+          Summarize all the math we did in this session:
+          - What were the original two numbers?
+          - What was their sum?
+          - What was their product?
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/openai_math_final.txt
+
+    # Claude final - should remember Whiskers story
+    - id: claude_story_final
+      agent: claude_agent
+      session: claude-story-session
+      prompt:
+        content: |
+          Summarize the story we created in this session:
+          - What is the cat's name?
+          - Where does the cat live?
+          - What adventure did the cat have?
+      outputs:
+      - <<: *step_output_settings
+        destination: outputs/session_demo/claude_story_final.txt
